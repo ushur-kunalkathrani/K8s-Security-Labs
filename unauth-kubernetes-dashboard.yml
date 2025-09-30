@@ -1,0 +1,33 @@
+#!/usr/bin/env ansible-playbook
+---
+- name: Start up a kind cluster
+  hosts: localhost
+  vars:
+    cluster_name: kubedash
+    # This needs to be the cluster name with -control-plane added 
+    container_name: kubedash-control-plane
+    cluster_config: kube-dashboard.yml
+    kubernetes_version: v1.30.0
+
+  tasks:
+   - import_tasks: ./ansible_tasks/setup_kind_custom_config.yaml
+
+  
+- name: Setup Cluster
+  hosts: kubedash-control-plane
+  connection: docker
+  vars:
+    ansible_python_interpreter: /usr/bin/python3
+    
+  tasks:
+  - import_tasks: ./ansible_tasks/setup_kubeconfig.yml
+  - import_tasks: ./ansible_tasks/print_cluster_ip.yml
+
+  - name: Copy Kubernetes Dasboard manifest
+    copy:
+      src: ./manifests/kubernetes-dashboard.yaml
+      dest: /
+      mode: 0700
+  
+  - name: Apply Kuberntes Dashboard Manifest
+    command: kubectl create -f ./kubernetes-dashboard.yaml
